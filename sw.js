@@ -1,4 +1,4 @@
-var CACHE = "orcamento-v3";
+var CACHE = "orcamento-v4";
 var ARQUIVOS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {

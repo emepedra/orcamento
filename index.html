@@ -15,7 +15,7 @@
     margin: 0; background: #f2f4f7; color: #1a1a1a;
     font-family: Arial, Helvetica, sans-serif; font-size: 20px; line-height: 1.35;
   }
-  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 190px; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 260px; }
   h1 { font-size: 28px; margin: 8px 0 4px; }
   p.ajuda { margin: 0 0 16px; color: #444; }
   label { display: block; font-weight: bold; margin: 18px 0 6px; }
@@ -26,7 +26,10 @@
   }
   textarea { min-height: 120px; resize: vertical; }
   input:focus, textarea:focus { outline: 3px solid #1b4f8a; border-color: #1b4f8a; }
-  .erro { border-color: #b3261e !important; background: #fff4f3; }
+  .atencao { border-color: #b26a00 !important; background: #fff8e6; }
+  .msg.alerta { color: #8a5200; }
+  .atencao-txt { margin: 0 0 10px; padding: 10px 12px; background: #fff8e6; border: 2px solid #b26a00; border-radius: 10px; color: #6b4000; font-size: 17px; font-weight: bold; text-align: left; }
+  .atencao-txt:empty { display: none; }
   .msg { color: #b3261e; font-weight: bold; margin-top: 6px; min-height: 0; }
   .linha { display: flex; gap: 12px; }
   .linha > div { flex: 1; min-width: 0; }
@@ -88,6 +91,10 @@
     <textarea id="servico" placeholder="Ex.: Orçamento de dois abrigos no quintal com laje em cima e prateleiras de concreto."></textarea>
     <div class="msg" id="m-servico"></div>
 
+    <label for="cliente">Cliente <span class="dica">(nome de quem pediu o orçamento)</span></label>
+    <input id="cliente" autocomplete="off" autocapitalize="words" placeholder="Nome do cliente">
+    <div class="msg" id="m-cliente"></div>
+
     <label for="endereco">Endereço</label>
     <input id="endereco" autocomplete="street-address" placeholder="Rua, número, bairro, cidade">
     <div class="msg" id="m-endereco"></div>
@@ -105,7 +112,7 @@
       </div>
     </div>
 
-    <details>
+    <details id="outras">
       <summary>Outras informações (já preenchidas)</summary>
       <label for="acab">Acabamento</label>
       <input id="acab" value="Entregue com acabamento e pintura">
@@ -125,6 +132,7 @@
 
 <div class="barra" id="barra" style="display:none">
   <div class="in">
+    <div class="atencao-txt" id="atencao" role="alert"></div>
     <button id="salvar" class="salvar" type="button">Salvar PDF no celular</button>
     <button id="enviar" type="button">Enviar orçamento</button>
     <div class="aviso" id="aviso" aria-live="polite"></div>
@@ -302,45 +310,68 @@
     // faixa de topo + título
     ret(0, 0, W, 14, AZUL);
     txt("Orçamento", M, 74, 30, true);
-    txt("Local da obra", M, 104, 9, false, CINZA);
-    var n = bloco(o.endereco, M, 119, 12.5, 17, CW, true);
-    var y = 119 + n * 17 + 12;
+    var y, n;
+    y = 104;
+    if (o.cliente) {
+      txt("Cliente", M, y, 9, false, CINZA);
+      n = bloco(o.cliente, M, y + 15, 12.5, 17, CW, true);
+      y += 15 + n * 17 + 12;
+    }
+    if (o.endereco) {
+      txt("Local da obra", M, y, 9, false, CINZA);
+      n = bloco(o.endereco, M, y + 15, 12.5, 17, CW, true);
+      y += 15 + n * 17 + 12;
+    }
+    if (!o.cliente && !o.endereco) y = 100;
     fio(y, LINHA); y += 26;
 
     // serviço
-    txt("Serviço", M, y, 9, false, CINZA); y += 17;
-    n = bloco(o.servico, M, y, 12.5, 18, CW, false);
-    y += n * 18 + 22;
-
-    // valores
-    txt("Valores", M, y, 9, false, CINZA); y += 8;
-    function linhaValor(rot, val) {
-      y += 24; txt(rot, M, y, 12.5); txtD(reais(val), W - M, y, 12.5, true);
-      y += 10; fio(y, LINHA);
+    if (o.servico) {
+      txt("Serviço", M, y, 9, false, CINZA); y += 17;
+      n = bloco(o.servico, M, y, 12.5, 18, CW, false);
+      y += n * 18 + 22;
     }
-    linhaValor("Mão de obra", o.mao);
-    linhaValor("Material", o.material);
-    y += 14;
-    ret(M, y, CW, 52, AZUL);
-    txt("Valor total", M + 18, y + 31, 13, false, BRANCO);
-    txtD(reais(o.total), W - M - 18, y + 35, 24, true, BRANCO);
-    y += 52 + 26;
+
+    // valores (só os que foram preenchidos)
+    var vals = [];
+    if (o.mao) vals.push(["Mão de obra", o.mao]);
+    if (o.material) vals.push(["Material", o.material]);
+    if (vals.length) {
+      txt("Valores", M, y, 9, false, CINZA); y += 8;
+      vals.forEach(function (v) {
+        y += 24; txt(v[0], M, y, 12.5); txtD(reais(v[1]), W - M, y, 12.5, true);
+        y += 10; fio(y, LINHA);
+      });
+      y += 14;
+      ret(M, y, CW, 52, AZUL);
+      txt("Valor total", M + 18, y + 31, 13, false, BRANCO);
+      txtD(reais(o.total), W - M - 18, y + 35, 24, true, BRANCO);
+      y += 52 + 26;
+    }
 
     // acabamento
-    txt("Acabamento", M, y, 9, false, CINZA); y += 17;
-    n = bloco(o.acab, M, y, 12.5, 18, CW, false);
-    y += n * 18 + 22;
+    if (o.acab) {
+      txt("Acabamento", M, y, 9, false, CINZA); y += 17;
+      n = bloco(o.acab, M, y, 12.5, 18, CW, false);
+      y += n * 18 + 22;
+    }
 
-    // pagamento e prazo em destaque
-    var gap = 14, bw = (CW - gap) / 2, tw = bw - 32;
-    var l1 = quebrar(o.pag, 14, tw), l2 = quebrar(o.prazo, 14, tw);
-    var bh = 16 + 12 + 10 + Math.max(l1.length, l2.length) * 19 + 8;
-    [[ "Pagamento", l1, M ], [ "Prazo de entrega", l2, M + bw + gap ]].forEach(function (b) {
-      ret(b[2], y, bw, bh, FUNDO); ret(b[2], y, 4, bh, AZUL);
-      txt(b[0], b[2] + 20, y + 22, 9, false, CINZA);
-      b[1].forEach(function (l, i) { if (l) txt(l, b[2] + 20, y + 44 + i * 19, 14, true); });
-    });
-    y += bh;
+    // pagamento e prazo em destaque (só os preenchidos)
+    var caixas = [];
+    if (o.pag) caixas.push(["Pagamento", o.pag]);
+    if (o.prazo) caixas.push(["Prazo de entrega", o.prazo]);
+    if (caixas.length) {
+      var gap = 14, bw = caixas.length === 2 ? (CW - gap) / 2 : CW, tw = bw - 32;
+      var ls = caixas.map(function (c) { return quebrar(c[1], 14, tw); });
+      var bh = 16 + 12 + 10 + Math.max.apply(null, ls.map(function (l) { return l.length; })) * 19 + 8;
+      caixas.forEach(function (c, i) {
+        var x = M + i * (bw + gap);
+        ret(x, y, bw, bh, FUNDO); ret(x, y, 4, bh, AZUL);
+        txt(c[0], x + 20, y + 22, 9, false, CINZA);
+        ls[i].forEach(function (l, j) { if (l) txt(l, x + 20, y + 44 + j * 19, 14, true); });
+      });
+      y += bh;
+    }
 
     // assinatura
     var nx = (o.extras || []).length, base = Math.max(y + 50, 712 - 18 * nx);
@@ -372,35 +403,45 @@
   }
 
   // ---------- botão enviar ----------
-  var CAMPOS = ["servico", "endereco", "mao", "material"];
-  function limparErros() {
-    CAMPOS.forEach(function (c) { $(c).classList.remove("erro"); $("m-" + c).textContent = ""; });
+  var CAMPOS = ["servico", "cliente", "endereco", "mao", "material", "acab", "pag", "prazo"];
+  var ROTULOS = { servico: "Serviço", cliente: "Cliente", endereco: "Endereço", mao: "Mão de obra", material: "Material",
+                  acab: "Acabamento", pag: "Pagamento", prazo: "Prazo de entrega" };
+  function limparCampo(c) {
+    $(c).classList.remove("atencao");
+    var m = $("m-" + c); if (m) m.textContent = "";
   }
-  CAMPOS.forEach(function (c) { $(c).addEventListener("input", function () { $(c).classList.remove("erro"); $("m-" + c).textContent = ""; }); });
+  function limparAvisos() { CAMPOS.forEach(limparCampo); $("atencao").textContent = ""; }
+  CAMPOS.forEach(function (c) { $(c).addEventListener("input", function () { limparCampo(c); }); });
 
   function nomeArquivo(endereco) {
     var base = endereco.replace(/[\\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
     return "Orcamento - " + (base || "cliente") + ".pdf";
   }
 
-  // Valida o formulário e monta o PDF; devolve null se faltar algo.
+  // Monta o PDF com o que estiver preenchido. Campo vazio gera AVISO, mas não impede o envio.
   function prepararPdf() {
-    limparErros(); $("aviso").textContent = ""; $("aviso").className = "aviso";
+    limparAvisos(); $("aviso").textContent = ""; $("aviso").className = "aviso";
     var d = lerDados(); if (!d) { abrirDados(); return null; }
-    var erros = {}, mao = lerValor($("mao").value), mat = lerValor($("material").value);
-    if (!$("servico").value.trim()) erros.servico = "Descreva o serviço.";
-    if (!$("endereco").value.trim()) erros.endereco = "Escreva o endereço.";
-    if (mao === null) erros.mao = "Escreva o valor.";
-    if (mat === null) erros.material = "Escreva o valor.";
-    var primeiro = null;
+    var mao = lerValor($("mao").value), mat = lerValor($("material").value);
+    var vazios = [];
     CAMPOS.forEach(function (c) {
-      if (erros[c]) { $(c).classList.add("erro"); $("m-" + c).textContent = erros[c]; if (!primeiro) primeiro = c; }
+      var vazio = c === "mao" ? mao === null : c === "material" ? mat === null : !$(c).value.trim();
+      if (vazio) vazios.push(c);
     });
-    if (primeiro) { $(primeiro).scrollIntoView({ block: "center", behavior: "smooth" }); $(primeiro).focus(); return null; }
-
+    vazios.forEach(function (c) {
+      $(c).classList.add("atencao");
+      var m = $("m-" + c); if (m) { m.className = "msg alerta"; m.textContent = "Não preenchido: não vai aparecer no PDF."; }
+    });
+    if (vazios.some(function (c) { return c === "acab" || c === "pag" || c === "prazo"; })) $("outras").open = true;
+    if (vazios.length) {
+      $("atencao").textContent = "Atenção: não preenchido (" + vazios.map(function (c) { return ROTULOS[c]; }).join(", ") +
+        "). Esses itens ficam de fora do PDF.";
+    }
+    var temValor = mao !== null || mat !== null;
     var blob = montarPdf({
-      servico: $("servico").value.trim(), endereco: $("endereco").value.trim(),
-      mao: fmtValor(mao), material: fmtValor(mat), total: fmtValor(mao + mat),
+      servico: $("servico").value.trim(), cliente: $("cliente").value.trim(), endereco: $("endereco").value.trim(),
+      mao: mao === null ? "" : fmtValor(mao), material: mat === null ? "" : fmtValor(mat),
+      total: temValor ? fmtValor((mao || 0) + (mat || 0)) : "",
       acab: $("acab").value.trim(), pag: $("pag").value.trim(), prazo: $("prazo").value.trim(),
       nome: d.nome, cpf: d.cpf, cel: d.cel, extras: d.extras
     });
