@@ -15,20 +15,21 @@
     margin: 0; background: #f2f4f7; color: #1a1a1a;
     font-family: Arial, Helvetica, sans-serif; font-size: 20px; line-height: 1.35;
   }
-  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 260px; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 240px; }
   h1 { font-size: 28px; margin: 8px 0 4px; }
   p.ajuda { margin: 0 0 16px; color: #444; }
   label { display: block; font-weight: bold; margin: 18px 0 6px; }
   .dica { font-weight: normal; color: #555; font-size: 16px; }
   input, textarea {
-    width: 100%; font: inherit; padding: 14px; border: 2px solid #8a94a3;
+    width: 100%; font: inherit; font-weight: normal; padding: 14px; border: 2px solid #8a94a3;
     border-radius: 10px; background: #fff; color: #111;
   }
   textarea { min-height: 120px; resize: vertical; }
+  textarea.curta { min-height: 84px; }
   input:focus, textarea:focus { outline: 3px solid #1b4f8a; border-color: #1b4f8a; }
   .atencao { border-color: #b26a00 !important; background: #fff8e6; }
   .msg.alerta { color: #8a5200; }
-  .atencao-txt { margin: 0 0 10px; padding: 10px 12px; background: #fff8e6; border: 2px solid #b26a00; border-radius: 10px; color: #6b4000; font-size: 17px; font-weight: bold; text-align: left; }
+  .atencao-txt { margin: 0 0 8px; padding: 8px 10px; background: #fff8e6; border: 2px solid #b26a00; border-radius: 10px; color: #6b4000; font-size: 15px; line-height: 1.25; font-weight: bold; text-align: left; max-height: 84px; overflow-y: auto; }
   .atencao-txt:empty { display: none; }
   .msg { color: #b3261e; font-weight: bold; margin-top: 6px; min-height: 0; }
   .linha { display: flex; gap: 12px; }
@@ -37,7 +38,7 @@
   summary { font-weight: bold; padding: 14px 0; cursor: pointer; }
   .barra {
     position: fixed; left: 0; right: 0; bottom: 0; background: #fff;
-    border-top: 2px solid #c9d0da; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top: 2px solid #c9d0da; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   }
   .barra .in { max-width: 560px; margin: 0 auto; }
   button {
@@ -46,19 +47,32 @@
   }
   button:active { background: #123a68; }
   button.sec { background: #fff; color: #1b4f8a; border: 2px solid #1b4f8a; font-size: 18px; padding: 12px; margin-top: 10px; }
-  button.salvar { background: #fff; color: #1b4f8a; border: 2px solid #c9d0da; font-size: 17px; font-weight: normal; padding: 11px; margin-bottom: 10px; }
+  button.salvar { background: #fff; color: #1b4f8a; border: 2px solid #c9d0da; font-size: 16px; font-weight: normal; padding: 9px; margin-bottom: 8px; }
+  .barra #enviar { padding: 14px; font-size: 21px; }
   button.salvar:active { background: #eef1f5; }
   button:disabled { opacity: .6; }
-  .aviso { margin-top: 10px; font-size: 18px; text-align: center; }
+  .aviso { margin-top: 6px; font-size: 16px; line-height: 1.25; text-align: center; }
+  .aviso:empty { display: none; }
   .ok { color: #1d6b2f; font-weight: bold; }
   .meusdados { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 2px solid #c9d0da; border-radius: 10px; padding: 12px 14px; }
   .meusdados b { display: block; }
   .meusdados small { color: #555; font-size: 16px; }
   .meusdados button { width: auto; font-size: 17px; padding: 10px 14px; }
-  .extra { background: #fff; border: 2px solid #c9d0da; border-radius: 10px; padding: 4px 14px 14px; margin-top: 16px; }
-  .extra label { margin-top: 12px; }
+  .extra, .item, .hcard { background: #fff; border: 2px solid #c9d0da; border-radius: 10px; padding: 4px 14px 14px; margin-top: 16px; }
+  .extra label, .item label { margin-top: 12px; }
   button.rm { width: auto; font-size: 17px; padding: 10px 14px; margin-top: 12px; background: #fff; color: #b3261e; border: 2px solid #b3261e; }
-  #telaDados, #telaOrc { display: none; }
+  .subitem { margin-top: 8px; color: #444; font-size: 17px; }
+  .totalvivo { margin-top: 22px; padding: 14px 16px; background: #1b4f8a; color: #fff; border-radius: 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .totalvivo b { font-size: 26px; }
+  .topo { display: flex; gap: 10px; margin: 10px 0 4px; }
+  .topo button { font-size: 17px; padding: 11px 10px; margin: 0; }
+  .hcard { padding: 12px 14px 14px; }
+  .hcard b { display: block; font-size: 21px; }
+  .hcard small { display: block; color: #555; font-size: 16px; margin-top: 2px; }
+  .hcard .acoes { display: flex; gap: 10px; margin-top: 12px; }
+  .hcard .acoes button { font-size: 17px; padding: 11px; margin: 0; }
+  .vazio { color: #555; margin-top: 18px; }
+  #telaDados, #telaOrc, #telaHist { display: none; }
 </style>
 </head>
 <body>
@@ -82,10 +96,23 @@
     <button class="sec" id="voltarDados" type="button" style="display:none">Voltar sem salvar</button>
   </section>
 
+  <!-- Orçamentos feitos -->
+  <section id="telaHist">
+    <h1>Orçamentos feitos</h1>
+    <p class="ajuda">Ficam guardados só neste celular. Toque em <b>Abrir</b> para ver ou mandar de novo.</p>
+    <div id="listaHist"></div>
+    <div style="height:18px"></div>
+    <button class="sec" id="voltarHist" type="button">Voltar</button>
+  </section>
+
   <!-- Tela principal -->
   <section id="telaOrc">
     <h1>Novo orçamento</h1>
-    <p class="ajuda">Preencha os campos e toque em <b>Enviar orçamento</b>.</p>
+    <p class="ajuda">Preencha os campos e toque em <b>Enviar orçamento</b>. O que você digita fica guardado sozinho.</p>
+    <div class="topo">
+      <button class="sec" id="abrirHist" type="button">Orçamentos feitos</button>
+      <button class="sec" id="novo" type="button">Começar outro</button>
+    </div>
 
     <label for="servico">Serviço <span class="dica">(o que vai ser feito)</span></label>
     <textarea id="servico" placeholder="Ex.: Orçamento de dois abrigos no quintal com laje em cima e prateleiras de concreto."></textarea>
@@ -112,14 +139,24 @@
       </div>
     </div>
 
+    <label>Itens <span class="dica">(opcional: se o cliente quiser o preço de cada coisa)</span></label>
+    <div id="itens"></div>
+    <button class="sec" id="addItem" type="button">+ Adicionar item</button>
+
+    <div class="totalvivo" id="totalvivo" style="display:none"><span>Total do orçamento</span><b id="totalvivoVal"></b></div>
+
     <details id="outras">
       <summary>Outras informações (já preenchidas)</summary>
       <label for="acab">Acabamento</label>
-      <input id="acab" value="Entregue com acabamento e pintura">
+      <input id="acab">
       <label for="pag">Pagamento</label>
-      <input id="pag" value="50% no início e o restante na entrega.">
+      <input id="pag">
       <label for="prazo">Prazo de entrega</label>
-      <input id="prazo" value="7 dias úteis">
+      <input id="prazo">
+      <label for="validade">Validade da proposta</label>
+      <input id="validade" maxlength="30" placeholder="Ex.: 15 dias">
+      <label for="naoinc">Não está incluso <span class="dica">(opcional)</span></label>
+      <textarea id="naoinc" class="curta" placeholder="Ex.: Não inclui retirada de entulho nem ponto de energia."></textarea>
     </details>
 
     <div style="height:26px"></div>
@@ -144,13 +181,19 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var CHAVE = "orcamento.prestador.v1";
+  var CHAVE_RASC = "orcamento.rascunho.v1";
+  var CHAVE_HIST = "orcamento.historico.v1";
+  var MAX_HIST = 30, MAX_ITENS = 12, MAX_EXTRAS = 4;
 
-  // ---------- guardar dados no celular ----------
+  // ---------- guardar no celular (localStorage) ----------
+  function ler(chave) { try { return JSON.parse(localStorage.getItem(chave)); } catch (e) { return null; } }
+  function gravar(chave, v) { try { localStorage.setItem(chave, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function lerDados() {
-    try { var d = JSON.parse(localStorage.getItem(CHAVE)); if (d && d.nome && d.cpf && d.cel) { if (!Array.isArray(d.extras)) d.extras = []; return d; } } catch (e) {}
+    var d = ler(CHAVE);
+    if (d && d.nome && d.cpf && d.cel) { if (!Array.isArray(d.extras)) d.extras = []; return d; }
     return null;
   }
-  function gravarDados(d) { try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch (e) {} }
+  function gravarDados(d) { return gravar(CHAVE, d); }
 
   // ---------- máscaras ----------
   function soNumeros(s) { return String(s).replace(/\D/g, ""); }
@@ -170,10 +213,207 @@
   $("dCpf").addEventListener("input", function () { this.value = mascaraCpf(this.value); });
   $("dCel").addEventListener("input", function () { this.value = mascaraCel(this.value); });
 
+  // ---------- dinheiro (sempre em centavos inteiros) ----------
+  function lerNumero(s) {  // texto -> número (aceita 1.500,50 | 1500,5 | 1500.50); null se vazio/ inválido
+    s = String(s).replace(/[R$\s]/g, "");
+    if (!s) return null;
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+    if (!/^\d+(\.\d+)?$/.test(s)) return null;
+    var n = Number(s);
+    return isFinite(n) && n >= 0 ? n : null;
+  }
+  function centavos(s) { var n = lerNumero(s); return n === null ? null : Math.round(n * 100); }
+  function reais(c) {   // 650000 -> "R$ 6.500,00"
+    var s = String(Math.abs(c)); while (s.length < 3) s = "0" + s;
+    return "R$ " + s.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + s.slice(-2);
+  }
+  function numTxt(q) { return String(Math.round(q * 1000) / 1000).replace(".", ","); }
+
+  // ---------- formulário do orçamento ----------
+  var PADRAO = { acab: "Entregue com acabamento e pintura", pag: "50% no início e o restante na entrega.",
+                 prazo: "7 dias úteis", validade: "15 dias" };
+  var CAMPOS_FORM = ["servico", "cliente", "endereco", "mao", "material", "acab", "pag", "prazo", "validade", "naoinc"];
+  // campos que geram AVISO quando ficam vazios ("não incluso" é opcional por natureza e não avisa)
+  var CAMPOS_AVISO = ["servico", "cliente", "endereco", "mao", "material", "acab", "pag", "prazo", "validade"];
+  var ROTULOS = { servico: "Serviço", cliente: "Cliente", endereco: "Endereço", mao: "Mão de obra", material: "Material",
+                  acab: "Acabamento", pag: "Pagamento", prazo: "Prazo de entrega", validade: "Validade" };
+  var contItem = 0;
+
+  function criarItem(d, q, u) {
+    contItem++;
+    var box = document.createElement("div"); box.className = "item";
+    function rot(texto, id) { var l = document.createElement("label"); l.textContent = texto; l.htmlFor = id; return l; }
+    function campo(id, valor, ph, modo) {
+      var i = document.createElement("input"); i.id = id; i.value = valor || ""; i.placeholder = ph;
+      if (modo) i.setAttribute("inputmode", modo); i.maxLength = 80; return i;
+    }
+    var id = "it" + contItem;
+    box.appendChild(rot("O que é o item", id + "d"));
+    box.appendChild(campo(id + "d", d, "Ex.: Laje de concreto"));
+    var lin = document.createElement("div"); lin.className = "linha";
+    var c1 = document.createElement("div"), c2 = document.createElement("div");
+    c1.appendChild(rot("Quantidade", id + "q")); c1.appendChild(campo(id + "q", q, "1", "decimal"));
+    c2.appendChild(rot("Valor de cada (R$)", id + "u")); c2.appendChild(campo(id + "u", u, "1500,00", "decimal"));
+    lin.appendChild(c1); lin.appendChild(c2); box.appendChild(lin);
+    var sub = document.createElement("div"); sub.className = "subitem"; box.appendChild(sub);
+    var rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = "Remover item";
+    rm.addEventListener("click", function () { box.remove(); aoMudar(); });
+    box.appendChild(rm);
+    $("itens").appendChild(box);
+    atualizarAddItem();
+    return box;
+  }
+  function atualizarAddItem() { $("addItem").style.display = $("itens").children.length >= MAX_ITENS ? "none" : "block"; }
+  $("addItem").addEventListener("click", function () {
+    var box = criarItem("", "", ""); box.getElementsByTagName("input")[0].focus(); aoMudar();
+  });
+  function lerItensTela() {
+    return Array.prototype.map.call($("itens").children, function (box) {
+      var ins = box.getElementsByTagName("input");
+      return { d: ins[0].value, q: ins[1].value, u: ins[2].value };
+    });
+  }
+  function lerForm() {
+    var campos = {}; CAMPOS_FORM.forEach(function (c) { campos[c] = $(c).value; });
+    return { campos: campos, itens: lerItensTela() };
+  }
+  function limparAvisos() {
+    CAMPOS_AVISO.forEach(function (c) { $(c).classList.remove("atencao"); var m = $("m-" + c); if (m) m.textContent = ""; });
+    Array.prototype.forEach.call($("itens").children, function (b) { b.classList.remove("atencao"); });
+    $("atencao").textContent = "";
+  }
+  function preencherForm(f) {
+    CAMPOS_FORM.forEach(function (c) {
+      var v = f && f.campos && typeof f.campos[c] === "string" ? f.campos[c] : (PADRAO[c] || "");
+      $(c).value = v;
+    });
+    $("itens").innerHTML = "";
+    ((f && f.itens) || []).slice(0, MAX_ITENS).forEach(function (it) { criarItem(it.d, it.q, it.u); });
+    atualizarAddItem(); limparAvisos(); atualizarTotal();
+  }
+  function temConteudo(f) {
+    var c = f.campos;
+    return !!(c.servico.trim() || c.cliente.trim() || c.endereco.trim() || c.mao.trim() || c.material.trim() ||
+      f.itens.some(function (i) { return i.d.trim() || i.q.trim() || i.u.trim(); }));
+  }
+
+  // ---------- cálculo (itens, mão de obra, material) ----------
+  function calcular(f) {
+    var itens = [], incompletos = [], total = 0, somaItens = 0;
+    f.itens.forEach(function (it, idx) {
+      var d = it.d.trim(), q = it.q.trim(), u = it.u.trim();
+      if (!d && !q && !u) return;
+      var qtd = q ? lerNumero(q) : 1, un = centavos(u);
+      if (!d || qtd === null || un === null) { incompletos.push(idx); return; }
+      qtd = Math.round(qtd * 1000) / 1000;
+      var sub = Math.round(qtd * un);
+      itens.push({ d: d, q: numTxt(qtd), u: un, s: sub }); somaItens += sub;
+    });
+    var mao = centavos(f.campos.mao), mat = centavos(f.campos.material);
+    total = somaItens + (mao || 0) + (mat || 0);
+    var temValor = itens.length > 0 || mao !== null || mat !== null;
+    return { itens: itens, incompletos: incompletos, somaItens: somaItens, mao: mao, mat: mat, total: temValor ? total : null };
+  }
+  function atualizarTotal() {
+    var f = lerForm(), r = calcular(f);
+    $("totalvivo").style.display = r.total === null ? "none" : "flex";
+    if (r.total !== null) $("totalvivoVal").textContent = reais(r.total);
+    Array.prototype.forEach.call($("itens").children, function (box, idx) {
+      var it = f.itens[idx], q = it.q.trim() ? lerNumero(it.q) : 1, un = centavos(it.u);
+      box.getElementsByClassName("subitem")[0].textContent =
+        (q !== null && un !== null && it.d.trim()) ? "Subtotal: " + reais(Math.round(q * un)) : "";
+    });
+  }
+
+  // ---------- rascunho (guardado sozinho) e histórico ----------
+  var atual = { id: null, sujo: false };
+  var histFalhou = false;
+  function status(txt, ok) {
+    $("aviso").className = "aviso" + (ok ? " ok" : "");
+    $("aviso").textContent = txt + (histFalhou ? " Mas não deu para guardar no histórico deste celular." : "");
+  }
+  var timerRasc = null;
+  function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function gravarRascunho() {
+    var f = lerForm();
+    gravar(CHAVE_RASC, { id: atual.id, sujo: atual.sujo, campos: f.campos, itens: f.itens });
+  }
+  function aoMudar() {
+    atual.sujo = true; atualizarTotal();
+    clearTimeout(timerRasc); timerRasc = setTimeout(gravarRascunho, 300);
+  }
+  $("telaOrc").addEventListener("input", function (e) {
+    if (e.target && e.target.id && CAMPOS_AVISO.indexOf(e.target.id) >= 0) {
+      e.target.classList.remove("atencao"); var m = $("m-" + e.target.id); if (m) m.textContent = "";
+    }
+    if (e.target && e.target.closest && e.target.closest(".item")) e.target.closest(".item").classList.remove("atencao");
+    aoMudar();
+  });
+  window.addEventListener("pagehide", function () { clearTimeout(timerRasc); if ($("telaOrc").style.display === "block") gravarRascunho(); });
+
+  function registrarHistorico(f, r) {
+    if (!temConteudo(f)) return true;
+    if (!atual.id) atual.id = novoId();
+    var h = ler(CHAVE_HIST); if (!Array.isArray(h)) h = [];
+    h = h.filter(function (x) { return x.id !== atual.id; });
+    h.unshift({ id: atual.id, ts: Date.now(), cliente: f.campos.cliente.trim(), endereco: f.campos.endereco.trim(),
+                total: r.total, campos: f.campos, itens: f.itens });
+    h = h.slice(0, MAX_HIST);
+    var ok = gravar(CHAVE_HIST, h);
+    atual.sujo = false; gravarRascunho();
+    return ok;
+  }
+  function dataTxt(ts, comHora) {
+    var d = new Date(ts), p = function (n) { return ("0" + n).slice(-2); };
+    return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + (comHora ? " " + p(d.getHours()) + ":" + p(d.getMinutes()) : "");
+  }
+  function abrirHist() {
+    var h = ler(CHAVE_HIST); if (!Array.isArray(h)) h = [];
+    var lista = $("listaHist"); lista.innerHTML = "";
+    if (!h.length) {
+      var p = document.createElement("p"); p.className = "vazio";
+      p.textContent = "Nenhum orçamento guardado ainda. Eles aparecem aqui depois que você tocar em Salvar PDF ou Enviar orçamento.";
+      lista.appendChild(p);
+    }
+    h.forEach(function (e) {
+      var card = document.createElement("div"); card.className = "hcard";
+      var b = document.createElement("b"); b.textContent = e.cliente || e.endereco || "Sem nome"; card.appendChild(b);
+      var s1 = document.createElement("small"); s1.textContent = e.cliente && e.endereco ? e.endereco : ""; if (s1.textContent) card.appendChild(s1);
+      var s2 = document.createElement("small");
+      s2.textContent = dataTxt(e.ts, true) + (typeof e.total === "number" ? " · " + reais(e.total) : ""); card.appendChild(s2);
+      var ac = document.createElement("div"); ac.className = "acoes";
+      var ab = document.createElement("button"); ab.type = "button"; ab.textContent = "Abrir";
+      ab.addEventListener("click", function () {
+        if (atual.sujo && temConteudo(lerForm()) && !confirm("Abrir este orçamento? O que está na tela e ainda não foi enviado ou salvo será substituído.")) return;
+        atual = { id: e.id, sujo: false }; preencherForm(e); gravarRascunho(); abrirOrc();
+      });
+      var ap = document.createElement("button"); ap.type = "button"; ap.className = "rm"; ap.style.margin = "0"; ap.style.width = "auto"; ap.textContent = "Apagar";
+      ap.addEventListener("click", function () {
+        if (!confirm("Apagar este orçamento do celular? Não dá para desfazer.")) return;
+        var h2 = (ler(CHAVE_HIST) || []).filter(function (x) { return x.id !== e.id; });
+        gravar(CHAVE_HIST, h2);
+        if (atual.id === e.id) { atual.id = null; gravarRascunho(); }
+        abrirHist();
+      });
+      ac.appendChild(ab); ac.appendChild(ap); card.appendChild(ac); lista.appendChild(card);
+    });
+    mostrar("hist");
+  }
+  $("abrirHist").addEventListener("click", function () { clearTimeout(timerRasc); gravarRascunho(); abrirHist(); });
+  $("voltarHist").addEventListener("click", abrirOrc);
+  $("novo").addEventListener("click", function () {
+    if (atual.sujo && temConteudo(lerForm()) &&
+        !confirm("Começar um orçamento novo? O que você digitou e ainda não enviou ou salvou será apagado.")) return;
+    atual = { id: null, sujo: false }; preencherForm(null); gravarRascunho();
+    $("aviso").textContent = ""; window.scrollTo(0, 0);
+  });
+
   // ---------- telas ----------
   function mostrar(qual) {
     $("telaDados").style.display = qual === "dados" ? "block" : "none";
     $("telaOrc").style.display = qual === "orc" ? "block" : "none";
+    $("telaHist").style.display = qual === "hist" ? "block" : "none";
     $("barra").style.display = qual === "orc" ? "block" : "none";
     window.scrollTo(0, 0);
   }
@@ -181,14 +421,14 @@
     var d = lerDados();
     $("resNome").textContent = d.nome;
     $("resResto").textContent = "CPF " + d.cpf + " · " + d.cel;
+    $("abrirHist").textContent = "Orçamentos feitos" + ((ler(CHAVE_HIST) || []).length ? " (" + (ler(CHAVE_HIST) || []).length + ")" : "");
     mostrar("orc");
   }
-  var MAX_EXTRAS = 4;
   function criarExtra(rot, val) {
     var box = document.createElement("div"); box.className = "extra";
     function campo(rotulo, valor, ph) {
       var l = document.createElement("label"); l.textContent = rotulo;
-      var i = document.createElement("input"); i.value = valor || ""; i.placeholder = ph; i.maxLength = 60;
+      var i = document.createElement("input"); i.value = valor || ""; i.placeholder = ph; i.maxLength = 48;
       box.appendChild(l); box.appendChild(i); return i;
     }
     campo("Nome do campo", rot, "Ex.: E-mail");
@@ -234,24 +474,16 @@
     else if (extras === null) msg = "Preencha o nome e o texto de cada campo novo, ou remova o campo.";
     $("dMsg").textContent = msg;
     if (msg) return;
-    gravarDados({ nome: nome, cpf: cpf, cel: cel, extras: extras });
+    if (!gravarDados({ nome: nome, cpf: cpf, cel: cel, extras: extras })) {
+      $("dMsg").textContent = "Não deu para guardar neste celular (memória cheia ou aba privada). Libere espaço e tente de novo.";
+      return;
+    }
     abrirOrc();
   });
   $("voltarDados").addEventListener("click", abrirOrc);
-  $("mudarDados").addEventListener("click", abrirDados);
+  $("mudarDados").addEventListener("click", function () { clearTimeout(timerRasc); gravarRascunho(); abrirDados(); });
 
-  // ---------- valores em reais ----------
-  function lerValor(s) {
-    s = String(s).replace(/[R$\s]/g, "");
-    if (!s) return null;
-    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
-    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
-    var n = Number(s);
-    return isFinite(n) && n >= 0 ? n : null;
-  }
-  function fmtValor(n) { return n.toFixed(2).replace(".", ","); }
-
-  // ---------- gerar PDF (sem biblioteca, A4, Helvetica) ----------
+  // ---------- gerar PDF (sem biblioteca, A4, Helvetica, várias páginas) ----------
   var CP1252 = { "–":0x96, "—":0x97, "‘":0x91, "’":0x92, "“":0x93, "”":0x94, "•":0x95, "€":0x80 };
   function paraBytes(s) {
     var out = "";
@@ -277,8 +509,14 @@
       if (!palavras.length) { linhas.push(""); return; }
       palavras.forEach(function (p) {
         var teste = atual ? atual + " " + p : p;
-        if (largura(teste, tam) * 1.04 <= max || !atual) atual = teste;
-        else { linhas.push(atual); atual = p; }
+        if (largura(teste, tam) * 1.04 <= max) { atual = teste; return; }
+        if (atual) { linhas.push(atual); atual = ""; }
+        while (largura(p, tam) * 1.04 > max && p.length > 1) {   // palavra maior que a linha: parte em pedaços
+          var k = p.length - 1;
+          while (k > 1 && largura(p.slice(0, k), tam) * 1.04 > max) k--;
+          linhas.push(p.slice(0, k)); p = p.slice(k);
+        }
+        atual = p;
       });
       linhas.push(atual);
     });
@@ -286,9 +524,10 @@
   }
 
   function montarPdf(o) {
-    var W = 595.28, H = 841.89, M = 52, CW = W - 2 * M, ops = [];
+    var W = 595.28, H = 841.89, M = 52, CW = W - 2 * M, LIM = H - 56;
     var INK = [0.114, 0.137, 0.161], CINZA = [0.42, 0.447, 0.502], AZUL = [0.106, 0.31, 0.541],
         FUNDO = [0.933, 0.945, 0.961], BRANCO = [1, 1, 1], LINHA = [0.82, 0.84, 0.87];
+    var pgs = [], ops = null, y = 0, n;
     function cor(c) { return c.map(function (v) { return v.toFixed(3); }).join(" "); }
     function txt(t, x, topo, tam, negrito, c) {
       ops.push(cor(c || INK) + " rg BT /" + (negrito ? "F2" : "F1") + " " + tam + " Tf " +
@@ -302,15 +541,26 @@
       ls.forEach(function (l, i) { if (l) txt(l, x, topo + i * ent, tam, negrito, c); });
       return ls.length;
     }
-    function reais(txtVal) {  // "4000,00" -> "R$ 4.000,00"
-      var p = txtVal.split(",");
-      return "R$ " + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + p[1];
+    function novaPagina(primeira) {
+      ops = []; pgs.push(ops); ret(0, 0, W, 14, AZUL);
+      if (!primeira) {
+        txt("Orçamento", M, 44, 11, true);
+        if (o.cliente) txt(o.cliente.slice(0, 55), M + 78, 44, 11, false, CINZA);
+        y = 78;
+      }
+    }
+    function precisa(h) { if (y + h > LIM) novaPagina(false); }
+    function fluxo(rot, t, tam, ent, negrito) {   // rótulo + texto que pode atravessar a página
+      precisa(17 + ent); txt(rot, M, y, 9, false, CINZA); y += 17;
+      quebrar(t, tam, CW).forEach(function (l) { precisa(ent); if (l) txt(l, M, y, tam, negrito); y += ent; });
+      y += 22;
     }
 
-    // faixa de topo + título
-    ret(0, 0, W, 14, AZUL);
+    // ----- cabeçalho -----
+    novaPagina(true);
     txt("Orçamento", M, 74, 30, true);
-    var y, n;
+    txtD("Emitido em " + o.data, W - M, 56, 9, false, CINZA);
+    if (o.validade) txtD("Válida por " + o.validade, W - M, 72, 10.5, true);
     y = 104;
     if (o.cliente) {
       txt("Cliente", M, y, 9, false, CINZA);
@@ -325,38 +575,49 @@
     if (!o.cliente && !o.endereco) y = 100;
     fio(y, LINHA); y += 26;
 
-    // serviço
-    if (o.servico) {
-      txt("Serviço", M, y, 9, false, CINZA); y += 17;
-      n = bloco(o.servico, M, y, 12.5, 18, CW, false);
-      y += n * 18 + 22;
+    // ----- serviço -----
+    if (o.servico) fluxo("Serviço", o.servico, 12.5, 18, false);
+
+    // ----- itens -----
+    if (o.itens.length) {
+      var XQ = M + 305, XU = M + 392;
+      precisa(70); txt("Itens", M, y, 9, false, CINZA); y += 16;
+      txt("Descrição", M, y, 9, false, CINZA); txtD("Qtd", XQ, y, 9, false, CINZA);
+      txtD("Valor de cada", XU, y, 9, false, CINZA); txtD("Subtotal", W - M, y, 9, false, CINZA);
+      y += 8; fio(y, LINHA);
+      o.itens.forEach(function (it) {
+        var ls = quebrar(it.d, 12, 240), h = ls.length * 16 + 12;
+        precisa(h); var b = y + 17;
+        ls.forEach(function (l, i) { txt(l, M, b + i * 16, 12); });
+        txtD(it.q, XQ, b, 12); txtD(reais(it.u), XU, b, 12); txtD(reais(it.s), W - M, b, 12, true);
+        y += h; fio(y, LINHA);
+      });
+      y += 22;
     }
 
-    // valores (só os que foram preenchidos)
+    // ----- valores e total -----
     var vals = [];
-    if (o.mao) vals.push(["Mão de obra", o.mao]);
-    if (o.material) vals.push(["Material", o.material]);
+    if (o.itens.length) vals.push(["Itens", o.somaItens]);
+    if (o.mao !== null) vals.push(["Mão de obra", o.mao]);
+    if (o.mat !== null) vals.push(["Material", o.mat]);
     if (vals.length) {
-      txt("Valores", M, y, 9, false, CINZA); y += 8;
+      precisa(70); txt("Valores", M, y, 9, false, CINZA); y += 8;
       vals.forEach(function (v) {
-        y += 24; txt(v[0], M, y, 12.5); txtD(reais(v[1]), W - M, y, 12.5, true);
+        precisa(34); y += 24; txt(v[0], M, y, 12.5); txtD(reais(v[1]), W - M, y, 12.5, true);
         y += 10; fio(y, LINHA);
       });
-      y += 14;
+      y += 14; precisa(52 + 26);
       ret(M, y, CW, 52, AZUL);
       txt("Valor total", M + 18, y + 31, 13, false, BRANCO);
       txtD(reais(o.total), W - M - 18, y + 35, 24, true, BRANCO);
       y += 52 + 26;
     }
 
-    // acabamento
-    if (o.acab) {
-      txt("Acabamento", M, y, 9, false, CINZA); y += 17;
-      n = bloco(o.acab, M, y, 12.5, 18, CW, false);
-      y += n * 18 + 22;
-    }
+    // ----- acabamento e o que não está incluso -----
+    if (o.acab) fluxo("Acabamento", o.acab, 12.5, 18, false);
+    if (o.naoinc) fluxo("Não está incluso", o.naoinc, 12.5, 18, false);
 
-    // pagamento e prazo em destaque (só os preenchidos)
+    // ----- pagamento e prazo em destaque -----
     var caixas = [];
     if (o.pag) caixas.push(["Pagamento", o.pag]);
     if (o.prazo) caixas.push(["Prazo de entrega", o.prazo]);
@@ -364,6 +625,7 @@
       var gap = 14, bw = caixas.length === 2 ? (CW - gap) / 2 : CW, tw = bw - 32;
       var ls = caixas.map(function (c) { return quebrar(c[1], 14, tw); });
       var bh = 16 + 12 + 10 + Math.max.apply(null, ls.map(function (l) { return l.length; })) * 19 + 8;
+      precisa(bh + 10);
       caixas.forEach(function (c, i) {
         var x = M + i * (bw + gap);
         ret(x, y, bw, bh, FUNDO); ret(x, y, 4, bh, AZUL);
@@ -373,8 +635,9 @@
       y += bh;
     }
 
-    // assinatura
-    var nx = (o.extras || []).length, base = Math.max(y + 50, 712 - 18 * nx);
+    // ----- prestador (sempre inteiro, na última página) -----
+    var nx = (o.extras || []).length, ancora = H - 136 - 18 * nx, base;
+    if (y + 30 > ancora) { novaPagina(false); base = y + 10; } else { base = Math.max(y + 40, ancora); }
     fio(base, LINHA);
     txt("Prestador do serviço", M, base + 22, 9, false, CINZA);
     txt(o.nome, M, base + 42, 14, true);
@@ -382,39 +645,35 @@
     txt("Cel / pix  " + o.cel, M, base + 80, 11.5);
     (o.extras || []).forEach(function (x, i) { txt(x.rot + "  " + x.val, M, base + 98 + i * 18, 11.5); });
 
-    var conteudo = ops.join("\n");
-    var objs = [
-      "<< /Type /Catalog /Pages 2 0 R >>",
-      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
-      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
-      "<< /Length " + conteudo.length + " >>\nstream\n" + conteudo + "\nendstream"
-    ];
+    // ----- numeração de páginas -----
+    if (pgs.length > 1) pgs.forEach(function (p, i) { ops = p; txtD("Página " + (i + 1) + " de " + pgs.length, W - M, H - 28, 9, false, CINZA); });
+
+    // ----- montar o arquivo PDF -----
+    var np = pgs.length, kids = [], objs = [];
+    for (var k = 0; k < np; k++) kids.push((5 + 2 * k) + " 0 R");
+    objs.push("<< /Type /Catalog /Pages 2 0 R >>");
+    objs.push("<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + np + " >>");
+    objs.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    objs.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    pgs.forEach(function (p, i) {
+      var conteudo = p.join("\n");
+      objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + 2 * i) + " 0 R >>");
+      objs.push("<< /Length " + conteudo.length + " >>\nstream\n" + conteudo + "\nendstream");
+    });
     var pdf = "%PDF-1.4\n", offs = [];
     objs.forEach(function (c, i) { offs.push(pdf.length); pdf += (i + 1) + " 0 obj\n" + c + "\nendobj\n"; });
     var xref = pdf.length;
     pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n";
-    offs.forEach(function (n) { pdf += ("0000000000" + n).slice(-10) + " 00000 n \n"; });
+    offs.forEach(function (off) { pdf += ("0000000000" + off).slice(-10) + " 00000 n \n"; });
     pdf += "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
     var bytes = new Uint8Array(pdf.length);
-    for (var i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 255;
+    for (var b = 0; b < pdf.length; b++) bytes[b] = pdf.charCodeAt(b) & 255;
     return new Blob([bytes], { type: "application/pdf" });
   }
 
-  // ---------- botão enviar ----------
-  var CAMPOS = ["servico", "cliente", "endereco", "mao", "material", "acab", "pag", "prazo"];
-  var ROTULOS = { servico: "Serviço", cliente: "Cliente", endereco: "Endereço", mao: "Mão de obra", material: "Material",
-                  acab: "Acabamento", pag: "Pagamento", prazo: "Prazo de entrega" };
-  function limparCampo(c) {
-    $(c).classList.remove("atencao");
-    var m = $("m-" + c); if (m) m.textContent = "";
-  }
-  function limparAvisos() { CAMPOS.forEach(limparCampo); $("atencao").textContent = ""; }
-  CAMPOS.forEach(function (c) { $(c).addEventListener("input", function () { limparCampo(c); }); });
-
-  function nomeArquivo(endereco) {
-    var base = endereco.replace(/[\\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+  // ---------- salvar / enviar ----------
+  function nomeArquivo(base) {
+    base = base.replace(/[\\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
     return "Orcamento - " + (base || "cliente") + ".pdf";
   }
 
@@ -422,30 +681,32 @@
   function prepararPdf() {
     limparAvisos(); $("aviso").textContent = ""; $("aviso").className = "aviso";
     var d = lerDados(); if (!d) { abrirDados(); return null; }
-    var mao = lerValor($("mao").value), mat = lerValor($("material").value);
-    var vazios = [];
-    CAMPOS.forEach(function (c) {
-      var vazio = c === "mao" ? mao === null : c === "material" ? mat === null : !$(c).value.trim();
-      if (vazio) vazios.push(c);
+    var f = lerForm(), r = calcular(f), c = f.campos, avisos = [];
+    CAMPOS_AVISO.forEach(function (k) {
+      var vazio = k === "mao" ? r.mao === null : k === "material" ? r.mat === null : !c[k].trim();
+      if (!vazio) return;
+      avisos.push(ROTULOS[k]); $(k).classList.add("atencao");   // só o contorno laranja; a legenda fica na barra de baixo
     });
-    vazios.forEach(function (c) {
-      $(c).classList.add("atencao");
-      var m = $("m-" + c); if (m) { m.className = "msg alerta"; m.textContent = "Não preenchido: não vai aparecer no PDF."; }
+    if (["acab", "pag", "prazo", "validade"].some(function (k) { return !c[k].trim(); })) $("outras").open = true;
+    r.incompletos.forEach(function (idx) {
+      avisos.push("Item " + (idx + 1) + " incompleto");
+      var box = $("itens").children[idx]; if (box) box.classList.add("atencao");
     });
-    if (vazios.some(function (c) { return c === "acab" || c === "pag" || c === "prazo"; })) $("outras").open = true;
-    if (vazios.length) {
-      $("atencao").textContent = "Atenção: não preenchido (" + vazios.map(function (c) { return ROTULOS[c]; }).join(", ") +
-        "). Esses itens ficam de fora do PDF.";
+    if (avisos.length) {
+      $("atencao").textContent = "Faltou preencher: " + avisos.join(", ") + ". Fica fora do PDF.";
     }
-    var temValor = mao !== null || mat !== null;
     var blob = montarPdf({
-      servico: $("servico").value.trim(), cliente: $("cliente").value.trim(), endereco: $("endereco").value.trim(),
-      mao: mao === null ? "" : fmtValor(mao), material: mat === null ? "" : fmtValor(mat),
-      total: temValor ? fmtValor((mao || 0) + (mat || 0)) : "",
-      acab: $("acab").value.trim(), pag: $("pag").value.trim(), prazo: $("prazo").value.trim(),
+      data: dataTxt(Date.now(), false), validade: c.validade.trim(),
+      servico: c.servico.trim(), cliente: c.cliente.trim(), endereco: c.endereco.trim(),
+      itens: r.itens, somaItens: r.somaItens, mao: r.mao, mat: r.mat, total: r.total,
+      acab: c.acab.trim(), pag: c.pag.trim(), prazo: c.prazo.trim(), naoinc: c.naoinc.trim(),
       nome: d.nome, cpf: d.cpf, cel: d.cel, extras: d.extras
     });
-    return { blob: blob, nome: nomeArquivo($("endereco").value) };
+    var guardou = registrarHistorico(f, r);
+    histFalhou = !guardou;
+    if (histFalhou) status("", false);
+    $("abrirHist").textContent = "Orçamentos feitos" + ((ler(CHAVE_HIST) || []).length ? " (" + (ler(CHAVE_HIST) || []).length + ")" : "");
+    return { blob: blob, nome: nomeArquivo(c.cliente || c.endereco) };
   }
 
   $("salvar").addEventListener("click", function () {
@@ -462,10 +723,10 @@
     try {
       if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
         await navigator.share({ files: [arquivo], title: "Orçamento" });
-        $("aviso").className = "aviso ok"; $("aviso").textContent = "Pronto!";
+        status("Pronto!", true);
       } else { baixar(blob, nome); }
     } catch (e) {
-      if (e && e.name === "AbortError") { $("aviso").textContent = "Envio cancelado. Toque de novo quando quiser."; }
+      if (e && e.name === "AbortError") { status("Envio cancelado. Toque de novo quando quiser.", false); }
       else { baixar(blob, nome); }
     }
     this.disabled = false;
@@ -475,11 +736,13 @@
     var url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-    $("aviso").className = "aviso ok";
-    $("aviso").textContent = "PDF salvo na pasta Downloads do celular.";
+    status("PDF salvo em Downloads.", true);
   }
 
   // ---------- início ----------
+  var rasc = ler(CHAVE_RASC);
+  if (rasc && rasc.campos) { atual = { id: rasc.id || null, sujo: !!rasc.sujo }; preencherForm(rasc); }
+  else preencherForm(null);
   if (lerDados()) abrirOrc(); else abrirDados();
 
   if ("serviceWorker" in navigator) {
