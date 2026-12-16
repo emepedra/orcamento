@@ -15,7 +15,7 @@
     margin: 0; background: #f2f4f7; color: #1a1a1a;
     font-family: Arial, Helvetica, sans-serif; font-size: 20px; line-height: 1.35;
   }
-  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 130px; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 16px 190px; }
   h1 { font-size: 28px; margin: 8px 0 4px; }
   p.ajuda { margin: 0 0 16px; color: #444; }
   label { display: block; font-weight: bold; margin: 18px 0 6px; }
@@ -43,6 +43,8 @@
   }
   button:active { background: #123a68; }
   button.sec { background: #fff; color: #1b4f8a; border: 2px solid #1b4f8a; font-size: 18px; padding: 12px; margin-top: 10px; }
+  button.salvar { background: #fff; color: #1b4f8a; border: 2px solid #c9d0da; font-size: 17px; font-weight: normal; padding: 11px; margin-bottom: 10px; }
+  button.salvar:active { background: #eef1f5; }
   button:disabled { opacity: .6; }
   .aviso { margin-top: 10px; font-size: 18px; text-align: center; }
   .ok { color: #1d6b2f; font-weight: bold; }
@@ -123,6 +125,7 @@
 
 <div class="barra" id="barra" style="display:none">
   <div class="in">
+    <button id="salvar" class="salvar" type="button">Salvar PDF no celular</button>
     <button id="enviar" type="button">Enviar orçamento</button>
     <div class="aviso" id="aviso" aria-live="polite"></div>
   </div>
@@ -380,9 +383,10 @@
     return "Orcamento - " + (base || "cliente") + ".pdf";
   }
 
-  $("enviar").addEventListener("click", async function () {
+  // Valida o formulário e monta o PDF; devolve null se faltar algo.
+  function prepararPdf() {
     limparErros(); $("aviso").textContent = ""; $("aviso").className = "aviso";
-    var d = lerDados(); if (!d) { abrirDados(); return; }
+    var d = lerDados(); if (!d) { abrirDados(); return null; }
     var erros = {}, mao = lerValor($("mao").value), mat = lerValor($("material").value);
     if (!$("servico").value.trim()) erros.servico = "Descreva o serviço.";
     if (!$("endereco").value.trim()) erros.endereco = "Escreva o endereço.";
@@ -392,7 +396,7 @@
     CAMPOS.forEach(function (c) {
       if (erros[c]) { $(c).classList.add("erro"); $("m-" + c).textContent = erros[c]; if (!primeiro) primeiro = c; }
     });
-    if (primeiro) { $(primeiro).scrollIntoView({ block: "center", behavior: "smooth" }); $(primeiro).focus(); return; }
+    if (primeiro) { $(primeiro).scrollIntoView({ block: "center", behavior: "smooth" }); $(primeiro).focus(); return null; }
 
     var blob = montarPdf({
       servico: $("servico").value.trim(), endereco: $("endereco").value.trim(),
@@ -400,7 +404,17 @@
       acab: $("acab").value.trim(), pag: $("pag").value.trim(), prazo: $("prazo").value.trim(),
       nome: d.nome, cpf: d.cpf, cel: d.cel, extras: d.extras
     });
-    var nome = nomeArquivo($("endereco").value);
+    return { blob: blob, nome: nomeArquivo($("endereco").value) };
+  }
+
+  $("salvar").addEventListener("click", function () {
+    var r = prepararPdf(); if (!r) return;
+    baixar(r.blob, r.nome);
+  });
+
+  $("enviar").addEventListener("click", async function () {
+    var r = prepararPdf(); if (!r) return;
+    var blob = r.blob, nome = r.nome;
     var arquivo = new File([blob], nome, { type: "application/pdf" });
 
     this.disabled = true;
