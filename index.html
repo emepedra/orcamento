@@ -50,6 +50,9 @@
   .meusdados b { display: block; }
   .meusdados small { color: #555; font-size: 16px; }
   .meusdados button { width: auto; font-size: 17px; padding: 10px 14px; }
+  .extra { background: #fff; border: 2px solid #c9d0da; border-radius: 10px; padding: 4px 14px 14px; margin-top: 16px; }
+  .extra label { margin-top: 12px; }
+  button.rm { width: auto; font-size: 17px; padding: 10px 14px; margin-top: 12px; background: #fff; color: #b3261e; border: 2px solid #b3261e; }
   #telaDados, #telaOrc { display: none; }
 </style>
 </head>
@@ -66,9 +69,12 @@
     <input id="dCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
     <label for="dCel">Celular / Pix</label>
     <input id="dCel" inputmode="tel" maxlength="15" placeholder="(11) 90000-0000">
+    <div id="extras"></div>
+    <button class="sec" id="addCampo" type="button">+ Adicionar campo</button>
     <div class="msg" id="dMsg"></div>
     <div style="height:18px"></div>
     <button id="salvarDados" type="button">Salvar meus dados</button>
+    <button class="sec" id="voltarDados" type="button" style="display:none">Voltar sem salvar</button>
   </section>
 
   <!-- Tela principal -->
@@ -130,7 +136,7 @@
 
   // ---------- guardar dados no celular ----------
   function lerDados() {
-    try { var d = JSON.parse(localStorage.getItem(CHAVE)); if (d && d.nome && d.cpf && d.cel) return d; } catch (e) {}
+    try { var d = JSON.parse(localStorage.getItem(CHAVE)); if (d && d.nome && d.cpf && d.cel) { if (!Array.isArray(d.extras)) d.extras = []; return d; } } catch (e) {}
     return null;
   }
   function gravarDados(d) { try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch (e) {} }
@@ -166,23 +172,62 @@
     $("resResto").textContent = "CPF " + d.cpf + " · " + d.cel;
     mostrar("orc");
   }
+  var MAX_EXTRAS = 4;
+  function criarExtra(rot, val) {
+    var box = document.createElement("div"); box.className = "extra";
+    function campo(rotulo, valor, ph) {
+      var l = document.createElement("label"); l.textContent = rotulo;
+      var i = document.createElement("input"); i.value = valor || ""; i.placeholder = ph; i.maxLength = 60;
+      box.appendChild(l); box.appendChild(i); return i;
+    }
+    campo("Nome do campo", rot, "Ex.: E-mail");
+    campo("O que aparece no orçamento", val, "Ex.: nome@email.com");
+    var rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = "Remover campo";
+    rm.addEventListener("click", function () { box.remove(); atualizarAdd(); });
+    box.appendChild(rm);
+    $("extras").appendChild(box);
+    atualizarAdd();
+    return box;
+  }
+  function atualizarAdd() { $("addCampo").style.display = $("extras").children.length >= MAX_EXTRAS ? "none" : "block"; }
+  function lerExtras() {
+    var out = [], erro = false;
+    Array.prototype.forEach.call($("extras").children, function (box) {
+      var ins = box.getElementsByTagName("input"), rot = ins[0].value.trim(), val = ins[1].value.trim();
+      if (!rot && !val) return;
+      if (!rot || !val) { erro = true; return; }
+      out.push({ rot: rot, val: val });
+    });
+    return erro ? null : out;
+  }
+  function abrirDados() {
+    var d = lerDados();
+    $("dNome").value = d ? d.nome : ""; $("dCpf").value = d ? d.cpf : ""; $("dCel").value = d ? d.cel : "";
+    $("extras").innerHTML = "";
+    (d ? d.extras : []).forEach(function (x) { criarExtra(x.rot, x.val); });
+    atualizarAdd();
+    $("voltarDados").style.display = d ? "block" : "none";
+    $("dMsg").textContent = "";
+    mostrar("dados");
+  }
+  $("addCampo").addEventListener("click", function () {
+    var box = criarExtra("", "");
+    box.getElementsByTagName("input")[0].focus();
+  });
   $("salvarDados").addEventListener("click", function () {
     var nome = $("dNome").value.trim(), cpf = $("dCpf").value.trim(), cel = $("dCel").value.trim();
-    var msg = "";
+    var extras = lerExtras(), msg = "";
     if (nome.length < 3) msg = "Escreva seu nome completo.";
     else if (soNumeros(cpf).length !== 11) msg = "O CPF precisa ter 11 números.";
     else if (soNumeros(cel).length < 10) msg = "O celular precisa ter DDD e número.";
+    else if (extras === null) msg = "Preencha o nome e o texto de cada campo novo, ou remova o campo.";
     $("dMsg").textContent = msg;
     if (msg) return;
-    gravarDados({ nome: nome, cpf: cpf, cel: cel });
+    gravarDados({ nome: nome, cpf: cpf, cel: cel, extras: extras });
     abrirOrc();
   });
-  $("mudarDados").addEventListener("click", function () {
-    var d = lerDados() || {};
-    $("dNome").value = d.nome || ""; $("dCpf").value = d.cpf || ""; $("dCel").value = d.cel || "";
-    $("dMsg").textContent = "";
-    mostrar("dados");
-  });
+  $("voltarDados").addEventListener("click", abrirOrc);
+  $("mudarDados").addEventListener("click", abrirDados);
 
   // ---------- valores em reais ----------
   function lerValor(s) {
@@ -295,12 +340,13 @@
     y += bh;
 
     // assinatura
-    var base = Math.max(y + 50, 712);
+    var nx = (o.extras || []).length, base = Math.max(y + 50, 712 - 18 * nx);
     fio(base, LINHA);
     txt("Prestador do serviço", M, base + 22, 9, false, CINZA);
     txt(o.nome, M, base + 42, 14, true);
     txt("CPF " + o.cpf, M, base + 62, 11.5);
     txt("Cel / pix  " + o.cel, M, base + 80, 11.5);
+    (o.extras || []).forEach(function (x, i) { txt(x.rot + "  " + x.val, M, base + 98 + i * 18, 11.5); });
 
     var conteudo = ops.join("\n");
     var objs = [
@@ -336,7 +382,7 @@
 
   $("enviar").addEventListener("click", async function () {
     limparErros(); $("aviso").textContent = ""; $("aviso").className = "aviso";
-    var d = lerDados(); if (!d) { mostrar("dados"); return; }
+    var d = lerDados(); if (!d) { abrirDados(); return; }
     var erros = {}, mao = lerValor($("mao").value), mat = lerValor($("material").value);
     if (!$("servico").value.trim()) erros.servico = "Descreva o serviço.";
     if (!$("endereco").value.trim()) erros.endereco = "Escreva o endereço.";
@@ -352,7 +398,7 @@
       servico: $("servico").value.trim(), endereco: $("endereco").value.trim(),
       mao: fmtValor(mao), material: fmtValor(mat), total: fmtValor(mao + mat),
       acab: $("acab").value.trim(), pag: $("pag").value.trim(), prazo: $("prazo").value.trim(),
-      nome: d.nome, cpf: d.cpf, cel: d.cel
+      nome: d.nome, cpf: d.cpf, cel: d.cel, extras: d.extras
     });
     var nome = nomeArquivo($("endereco").value);
     var arquivo = new File([blob], nome, { type: "application/pdf" });
@@ -379,7 +425,7 @@
   }
 
   // ---------- início ----------
-  if (lerDados()) abrirOrc(); else mostrar("dados");
+  if (lerDados()) abrirOrc(); else abrirDados();
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
