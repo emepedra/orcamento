@@ -72,6 +72,10 @@
   .hcard .acoes { display: flex; gap: 10px; margin-top: 12px; }
   .hcard .acoes button { font-size: 17px; padding: 11px; margin: 0; }
   .vazio { color: #555; margin-top: 18px; }
+  .dica-pwa { margin: 0 0 16px; padding: 11px 13px; background: #e8f0fe; border: 2px solid #9ab6e0; border-radius: 10px; font-size: 16px; color: #163b69; display: none; }
+  .bkp-box { margin-top: 22px; padding: 12px 14px 14px; background: #fff; border: 2px solid #c9d0da; border-radius: 10px; }
+  .bkp-box b { display: block; font-size: 19px; margin-bottom: 4px; }
+  .bkp-box p { margin: 0 0 6px; color: #555; font-size: 16px; }
   #telaDados, #telaOrc, #telaHist { display: none; }
 </style>
 </head>
@@ -82,6 +86,7 @@
   <section id="telaDados">
     <h1>Seus dados</h1>
     <p class="ajuda">Preencha só esta vez. Eles aparecem no final de todo orçamento e ficam guardados neste celular.</p>
+    <div class="dica-pwa" id="dicaPwa"><b>Dica:</b> se quiser usar como aplicativo na tela inicial do celular, instale primeiro pelo menu do navegador (<i>Adicionar à Tela de Início</i>) e preencha por lá.</div>
     <label for="dNome">Seu nome completo</label>
     <input id="dNome" autocomplete="name" autocapitalize="words">
     <label for="dCpf">Seu CPF</label>
@@ -101,6 +106,14 @@
     <h1>Orçamentos feitos</h1>
     <p class="ajuda">Ficam guardados só neste celular. Toque em <b>Abrir</b> para ver ou mandar de novo.</p>
     <div id="listaHist"></div>
+    <div class="bkp-box">
+      <b>Cópia de segurança</b>
+      <p>Guarde uma cópia no WhatsApp ou nos arquivos do celular para não perder seus orçamentos se trocar de aparelho ou limpar o navegador.</p>
+      <button class="sec" id="exportarBkp" type="button">Guardar cópia de segurança</button>
+      <button class="sec" id="importarBkp" type="button">Recuperar cópia guardada</button>
+      <input type="file" id="arqBkp" accept=".json,application/json" style="display:none">
+      <div class="aviso" id="msgBkp" aria-live="polite"></div>
+    </div>
     <div style="height:18px"></div>
     <button class="sec" id="voltarHist" type="button">Voltar</button>
   </section>
@@ -147,6 +160,8 @@
 
     <details id="outras">
       <summary>Outras informações (já preenchidas)</summary>
+      <label for="numorc">Número do orçamento <span class="dica">(opcional)</span></label>
+      <input id="numorc" maxlength="24" placeholder="Ex.: 015 ou 2026-15">
       <label for="acab">Acabamento</label>
       <input id="acab">
       <label for="pag">Pagamento</label>
@@ -183,7 +198,7 @@
   var CHAVE = "orcamento.prestador.v1";
   var CHAVE_RASC = "orcamento.rascunho.v1";
   var CHAVE_HIST = "orcamento.historico.v1";
-  var MAX_HIST = 30, MAX_ITENS = 12, MAX_EXTRAS = 4;
+  var MAX_HIST = 50, MAX_ITENS = 12, MAX_EXTRAS = 4;
 
   // ---------- guardar no celular (localStorage) ----------
   function ler(chave) { try { return JSON.parse(localStorage.getItem(chave)); } catch (e) { return null; } }
@@ -233,7 +248,7 @@
   // ---------- formulário do orçamento ----------
   var PADRAO = { acab: "Entregue com acabamento e pintura", pag: "50% no início e o restante na entrega.",
                  prazo: "7 dias úteis", validade: "15 dias" };
-  var CAMPOS_FORM = ["servico", "cliente", "endereco", "mao", "material", "acab", "pag", "prazo", "validade", "naoinc"];
+  var CAMPOS_FORM = ["servico", "cliente", "endereco", "mao", "material", "numorc", "acab", "pag", "prazo", "validade", "naoinc"];
   // campos que geram AVISO quando ficam vazios ("não incluso" é opcional por natureza e não avisa)
   var CAMPOS_AVISO = ["servico", "cliente", "endereco", "mao", "material", "acab", "pag", "prazo", "validade"];
   var ROTULOS = { servico: "Serviço", cliente: "Cliente", endereco: "Endereço", mao: "Mão de obra", material: "Material",
@@ -368,7 +383,12 @@
     var d = new Date(ts), p = function (n) { return ("0" + n).slice(-2); };
     return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + (comHora ? " " + p(d.getHours()) + ":" + p(d.getMinutes()) : "");
   }
-  function abrirHist() {
+  function msgBackup(txt, ok) {
+    $("msgBkp").className = "aviso" + (txt ? (ok ? " ok" : " msg") : "");
+    $("msgBkp").textContent = txt || "";
+  }
+  function abrirHist(manterAvisoBkp) {
+    if (manterAvisoBkp !== true) msgBackup("", true);
     var h = ler(CHAVE_HIST); if (!Array.isArray(h)) h = [];
     var lista = $("listaHist"); lista.innerHTML = "";
     if (!h.length) {
@@ -451,6 +471,9 @@
     });
     return erro ? null : out;
   }
+  function emModoApp() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  }
   function abrirDados() {
     var d = lerDados();
     $("dNome").value = d ? d.nome : ""; $("dCpf").value = d ? d.cpf : ""; $("dCel").value = d ? d.cel : "";
@@ -458,6 +481,7 @@
     (d ? d.extras : []).forEach(function (x) { criarExtra(x.rot, x.val); });
     atualizarAdd();
     $("voltarDados").style.display = d ? "block" : "none";
+    $("dicaPwa").style.display = (!d && !emModoApp()) ? "block" : "none";
     $("dMsg").textContent = "";
     mostrar("dados");
   }
@@ -484,8 +508,29 @@
   $("mudarDados").addEventListener("click", function () { clearTimeout(timerRasc); gravarRascunho(); abrirDados(); });
 
   // ---------- gerar PDF (sem biblioteca, A4, Helvetica, várias páginas) ----------
-  var CP1252 = { "–":0x96, "—":0x97, "‘":0x91, "’":0x92, "“":0x93, "”":0x94, "•":0x95, "€":0x80 };
+  var CP1252 = { "–":0x96, "—":0x97, "‘":0x91, "’":0x92, "“":0x93, "”":0x94, "•":0x95, "€":0x80, "…":0x85, "‰":0x89, "™":0x99 };
+  function limparTextoPdf(s) {
+    s = String(s == null ? "" : s);
+    if (s.normalize) s = s.normalize("NFC");
+    return s
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF\uFE0E\uFE0F]/g, "")
+      .replace(/[\u00A0\u202F\u2007]/g, " ")
+      .replace(/[\u2010\u2011\u2012\u2212]/g, "-")
+      .replace(/\u2013/g, "–")
+      .replace(/[\u2014\u2015]/g, "—")
+      .replace(/[\u2018\u201B]/g, "‘")
+      .replace(/[\u2019]/g, "’")
+      .replace(/[\u201C\u201F]/g, "“")
+      .replace(/\u201D/g, "”")
+      .replace(/\u2026/g, "…")
+      .replace(/[\u25AA\u25AB\u25CF\u25CB\u25E6\u2043]/g, "•")
+      .replace(/[\u2713\u2714\u2611]/g, "•")
+      .replace(/[\u2192\u2794\u279C]/g, "->")
+      .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "")
+      .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF–—‘’“”•€…‰™]/g, "");
+  }
   function paraBytes(s) {
+    s = limparTextoPdf(s);
     var out = "";
     for (var i = 0; i < s.length; i++) {
       var c = s.charCodeAt(i), ch = s.charAt(i);
@@ -499,12 +544,13 @@
 
   var medidor = document.createElement("canvas").getContext("2d");
   function largura(txt, tam, negrito) {
+    txt = limparTextoPdf(txt);
     medidor.font = (negrito ? "bold " : "") + "100px Helvetica, Arial, sans-serif";
     return medidor.measureText(txt).width * tam / 100;
   }
   function quebrar(txt, tam, max) {
     var linhas = [];
-    String(txt).split(/\r?\n/).forEach(function (par) {
+    limparTextoPdf(txt).split(/\r?\n/).forEach(function (par) {
       var palavras = par.split(/\s+/).filter(Boolean), atual = "";
       if (!palavras.length) { linhas.push(""); return; }
       palavras.forEach(function (p) {
@@ -530,10 +576,11 @@
     var pgs = [], ops = null, y = 0, n;
     function cor(c) { return c.map(function (v) { return v.toFixed(3); }).join(" "); }
     function txt(t, x, topo, tam, negrito, c) {
+      t = limparTextoPdf(t);
       ops.push(cor(c || INK) + " rg BT /" + (negrito ? "F2" : "F1") + " " + tam + " Tf " +
         x.toFixed(2) + " " + (H - topo).toFixed(2) + " Td (" + esc(t) + ") Tj ET");
     }
-    function txtD(t, xd, topo, tam, negrito, c) { txt(t, xd - largura(t, tam, negrito), topo, tam, negrito, c); }
+    function txtD(t, xd, topo, tam, negrito, c) { t = limparTextoPdf(t); txt(t, xd - largura(t, tam, negrito), topo, tam, negrito, c); }
     function ret(x, topo, w, h, c) { ops.push(cor(c) + " rg " + x.toFixed(2) + " " + (H - topo - h).toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re f"); }
     function fio(topo, c) { ops.push(cor(c) + " RG 0.7 w " + M + " " + (H - topo).toFixed(2) + " m " + (W - M) + " " + (H - topo).toFixed(2) + " l S"); }
     function bloco(t, x, topo, tam, ent, w, negrito, c) {
@@ -544,8 +591,9 @@
     function novaPagina(primeira) {
       ops = []; pgs.push(ops); ret(0, 0, W, 14, AZUL);
       if (!primeira) {
-        txt("Orçamento", M, 44, 11, true);
-        if (o.cliente) txt(o.cliente.slice(0, 55), M + 78, 44, 11, false, CINZA);
+        var cab = o.numorc ? "Orçamento nº " + o.numorc : "Orçamento";
+        txt(cab, M, 44, 11, true);
+        if (o.cliente) txt(o.cliente.slice(0, 48), M + largura(cab, 11, true) + 14, 44, 11, false, CINZA);
         y = 78;
       }
     }
@@ -559,9 +607,10 @@
     // ----- cabeçalho -----
     novaPagina(true);
     txt("Orçamento", M, 74, 30, true);
+    if (o.numorc) txt("Nº " + o.numorc, M, 92, 11, true, AZUL);
     txtD("Emitido em " + o.data, W - M, 56, 9, false, CINZA);
     if (o.validade) txtD("Válida por " + o.validade, W - M, 72, 10.5, true);
-    y = 104;
+    y = o.numorc ? 114 : 104;
     if (o.cliente) {
       txt("Cliente", M, y, 9, false, CINZA);
       n = bloco(o.cliente, M, y + 15, 12.5, 17, CW, true);
@@ -672,9 +721,12 @@
   }
 
   // ---------- salvar / enviar ----------
-  function nomeArquivo(base) {
-    base = base.replace(/[\\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
-    return "Orcamento - " + (base || "cliente") + ".pdf";
+  function limparNomeArq(s, max) {
+    return limparTextoPdf(s).replace(/[\\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  }
+  function nomeArquivo(base, num) {
+    var b = limparNomeArq(base, 40), n = limparNomeArq(num, 18);
+    return "Orcamento" + (n ? " " + n : "") + " - " + (b || "cliente") + ".pdf";
   }
 
   // Monta o PDF com o que estiver preenchido. Campo vazio gera AVISO, mas não impede o envio.
@@ -695,8 +747,9 @@
     if (avisos.length) {
       $("atencao").textContent = "Faltou preencher: " + avisos.join(", ") + ". Fica fora do PDF.";
     }
+    var numLimpo = (c.numorc || "").trim();
     var blob = montarPdf({
-      data: dataTxt(Date.now(), false), validade: c.validade.trim(),
+      data: dataTxt(Date.now(), false), validade: c.validade.trim(), numorc: numLimpo,
       servico: c.servico.trim(), cliente: c.cliente.trim(), endereco: c.endereco.trim(),
       itens: r.itens, somaItens: r.somaItens, mao: r.mao, mat: r.mat, total: r.total,
       acab: c.acab.trim(), pag: c.pag.trim(), prazo: c.prazo.trim(), naoinc: c.naoinc.trim(),
@@ -706,7 +759,7 @@
     histFalhou = !guardou;
     if (histFalhou) status("", false);
     $("abrirHist").textContent = "Orçamentos feitos" + ((ler(CHAVE_HIST) || []).length ? " (" + (ler(CHAVE_HIST) || []).length + ")" : "");
-    return { blob: blob, nome: nomeArquivo(c.cliente || c.endereco) };
+    return { blob: blob, nome: nomeArquivo(c.cliente || c.endereco, numLimpo) };
   }
 
   $("salvar").addEventListener("click", function () {
@@ -732,12 +785,131 @@
     this.disabled = false;
   });
 
-  function baixar(blob, nome) {
+  function baixarArquivo(blob, nome) {
     var url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  }
+  function baixar(blob, nome) {
+    baixarArquivo(blob, nome);
     status("PDF salvo em Downloads.", true);
   }
+
+  // ---------- cópia de segurança (exportar / recuperar) ----------
+  $("exportarBkp").addEventListener("click", async function () {
+    msgBackup("", true);
+    var d = lerDados(), h = ler(CHAVE_HIST), rasc = ler(CHAVE_RASC);
+    if (!Array.isArray(h)) h = [];
+    if (!d && !h.length && !(rasc && rasc.campos && temConteudo(rasc))) {
+      msgBackup("Ainda não há dados nem orçamentos para guardar.", false);
+      return;
+    }
+    var pacote = { app: "orcamento-app", versao: 1, exportadoEm: Date.now(), prestador: d, historico: h, rascunho: rasc };
+    var blob = new Blob([JSON.stringify(pacote, null, 2)], { type: "application/json" });
+    var nome = "Copia-Orcamentos-" + dataTxt(Date.now(), false).replace(/\//g, "-") + ".json";
+    var arq = typeof File === "function" ? new File([blob], nome, { type: "application/json" }) : null;
+    this.disabled = true;
+    try {
+      if (arq && navigator.canShare && navigator.canShare({ files: [arq] })) {
+        await navigator.share({ files: [arq], title: "Cópia de segurança dos orçamentos" });
+        msgBackup("Cópia enviada! Guarde esse arquivo para recuperar quando precisar.", true);
+      } else {
+        baixarArquivo(blob, nome);
+        msgBackup("Cópia salva em Downloads (" + nome + ").", true);
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") {
+        msgBackup("Envio cancelado. Toque de novo quando quiser guardar.", false);
+      } else {
+        baixarArquivo(blob, nome);
+        msgBackup("Cópia salva em Downloads (" + nome + ").", true);
+      }
+    }
+    this.disabled = false;
+  });
+
+  $("importarBkp").addEventListener("click", function () {
+    msgBackup("", true);
+    $("arqBkp").value = "";
+    $("arqBkp").click();
+  });
+
+  $("arqBkp").addEventListener("change", function () {
+    var arq = this.files && this.files[0];
+    if (!arq) return;
+    if (arq.size > 5 * 1024 * 1024) {
+      msgBackup("Arquivo grande demais para ser uma cópia de segurança.", false);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var p = JSON.parse(String(reader.result || ""));
+        if (!p || typeof p !== "object" || (!Array.isArray(p.historico) && !(p.prestador && p.prestador.nome))) {
+          msgBackup("Este arquivo não é uma cópia de segurança válida.", false);
+          return;
+        }
+        var trocouDados = false;
+        if (p.prestador && typeof p.prestador.nome === "string" && p.prestador.cpf && p.prestador.cel) {
+          var atualD = lerDados();
+          var novoD = {
+            nome: String(p.prestador.nome).trim(),
+            cpf: mascaraCpf(p.prestador.cpf),
+            cel: mascaraCel(p.prestador.cel),
+            extras: Array.isArray(p.prestador.extras) ? p.prestador.extras.slice(0, MAX_EXTRAS).filter(function (x) {
+              return x && typeof x.rot === "string" && typeof x.val === "string" && x.rot.trim() && x.val.trim();
+            }) : []
+          };
+          var iguais = atualD && atualD.nome === novoD.nome && atualD.cpf === novoD.cpf && atualD.cel === novoD.cel &&
+            JSON.stringify(atualD.extras || []) === JSON.stringify(novoD.extras);
+          if (!atualD || (!iguais && confirm("Substituir também seus dados atuais (" + atualD.nome + ") pelos da cópia (" + novoD.nome + ")?"))) {
+            gravarDados(novoD);
+            trocouDados = true;
+          }
+        }
+        var novosOuAtualizados = 0;
+        if (Array.isArray(p.historico)) {
+          var mapa = {}, listaAtual = ler(CHAVE_HIST);
+          if (!Array.isArray(listaAtual)) listaAtual = [];
+          listaAtual.forEach(function (item) { if (item && item.id) mapa[item.id] = item; });
+          p.historico.forEach(function (item) {
+            if (!item || typeof item !== "object" || !item.campos || typeof item.campos !== "object") return;
+            var id = String(item.id || novoId());
+            var ts = typeof item.ts === "number" && isFinite(item.ts) ? item.ts : Date.now();
+            if (!mapa[id] || ts > (mapa[id].ts || 0)) {
+              mapa[id] = {
+                id: id,
+                ts: ts,
+                cliente: String(item.cliente || item.campos.cliente || "").trim(),
+                endereco: String(item.endereco || item.campos.endereco || "").trim(),
+                total: typeof item.total === "number" && isFinite(item.total) ? item.total : null,
+                campos: item.campos,
+                itens: Array.isArray(item.itens) ? item.itens.slice(0, MAX_ITENS) : []
+              };
+              novosOuAtualizados++;
+            }
+          });
+          var unificado = Object.keys(mapa).map(function (k) { return mapa[k]; });
+          unificado.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+          if (!gravar(CHAVE_HIST, unificado.slice(0, MAX_HIST))) {
+            msgBackup("Memória cheia no celular ao guardar os orçamentos recuperados.", false);
+            return;
+          }
+        }
+        if (p.rascunho && p.rascunho.campos && !temConteudo(lerForm()) && temConteudo(p.rascunho)) {
+          atual = { id: p.rascunho.id || null, sujo: !!p.rascunho.sujo };
+          preencherForm(p.rascunho);
+          gravarRascunho();
+        }
+        abrirHist(true);
+        msgBackup("Cópia recuperada! " + novosOuAtualizados + " orçamento(s) adicionado(s)" + (trocouDados ? " e seus dados foram restaurados." : "."), true);
+      } catch (err) {
+        msgBackup("Não foi possível ler o arquivo. Selecione o arquivo .json da cópia de segurança.", false);
+      }
+    };
+    reader.onerror = function () { msgBackup("Erro ao abrir o arquivo selecionado.", false); };
+    reader.readAsText(arq, "utf-8");
+  });
 
   // ---------- início ----------
   var rasc = ler(CHAVE_RASC);
