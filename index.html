@@ -514,7 +514,8 @@
     if (s.normalize) s = s.normalize("NFC");
     return s
       .replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF\uFE0E\uFE0F]/g, "")
-      .replace(/[\u00A0\u202F\u2007]/g, " ")
+      .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, " ")
+      .replace(/[\u2028\u2029]/g, "\n")
       .replace(/[\u2010\u2011\u2012\u2212]/g, "-")
       .replace(/\u2013/g, "–")
       .replace(/[\u2014\u2015]/g, "—")
@@ -526,6 +527,9 @@
       .replace(/[\u25AA\u25AB\u25CF\u25CB\u25E6\u2043]/g, "•")
       .replace(/[\u2713\u2714\u2611]/g, "•")
       .replace(/[\u2192\u2794\u279C]/g, "->")
+      .replace(/\u2264/g, "<=")
+      .replace(/\u2265/g, ">=")
+      .replace(/\u2248/g, "~")
       .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "")
       .replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF–—‘’“”•€…‰™]/g, "");
   }
@@ -867,9 +871,9 @@
             trocouDados = true;
           }
         }
-        var novosOuAtualizados = 0;
+        var novosOuAtualizados = 0, passouLimite = false;
         if (Array.isArray(p.historico)) {
-          var mapa = {}, listaAtual = ler(CHAVE_HIST);
+          var mapa = {}, novosIds = {}, listaAtual = ler(CHAVE_HIST);
           if (!Array.isArray(listaAtual)) listaAtual = [];
           listaAtual.forEach(function (item) { if (item && item.id) mapa[item.id] = item; });
           p.historico.forEach(function (item) {
@@ -886,12 +890,15 @@
                 campos: item.campos,
                 itens: Array.isArray(item.itens) ? item.itens.slice(0, MAX_ITENS) : []
               };
-              novosOuAtualizados++;
+              novosIds[id] = true;
             }
           });
           var unificado = Object.keys(mapa).map(function (k) { return mapa[k]; });
           unificado.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
-          if (!gravar(CHAVE_HIST, unificado.slice(0, MAX_HIST))) {
+          passouLimite = unificado.length > MAX_HIST;
+          unificado = unificado.slice(0, MAX_HIST);
+          novosOuAtualizados = unificado.filter(function (x) { return novosIds[x.id]; }).length;
+          if (!gravar(CHAVE_HIST, unificado)) {
             msgBackup("Memória cheia no celular ao guardar os orçamentos recuperados.", false);
             return;
           }
@@ -902,7 +909,8 @@
           gravarRascunho();
         }
         abrirHist(true);
-        msgBackup("Cópia recuperada! " + novosOuAtualizados + " orçamento(s) adicionado(s)" + (trocouDados ? " e seus dados foram restaurados." : "."), true);
+        msgBackup("Cópia recuperada! " + novosOuAtualizados + " orçamento(s) adicionado(s)" + (trocouDados ? " e seus dados foram restaurados." : ".") +
+          (passouLimite ? " O limite é de " + MAX_HIST + " orçamentos: os mais antigos ficaram de fora." : ""), true);
       } catch (err) {
         msgBackup("Não foi possível ler o arquivo. Selecione o arquivo .json da cópia de segurança.", false);
       }
